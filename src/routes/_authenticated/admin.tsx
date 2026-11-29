@@ -13,6 +13,7 @@ import {
   adminSaveVehicleCategory,
   adminSaveBookingPolicies,
   adminUpdateBooking,
+  adminCancelBooking,
   adminUpsertPricing,
   type AdminData,
 } from "@/lib/admin.functions";
@@ -81,10 +82,9 @@ function AdminError({ error }: ErrorComponentProps) {
 const TABS = ["dashboard", "bookings", "fleet", "pricing", "policies", "zones", "loyalty", "vehicles", "finance", "costs", "analysis", "roles", "website", "notifications", "audit"] as const;
 
 const STATUS_ACTIONS: Partial<Record<BookingStatus, BookingStatus[]>> = {
-  requested: ["confirmed", "cancelled"],
-  confirmed: ["cancelled"],
-  driver_assigned: ["cancelled"],
+  requested: ["confirmed"],
 };
+const CANCELLABLE: BookingStatus[] = ["requested", "confirmed", "driver_assigned", "in_progress"];
 
 function statusLabel(t: (k: DictKey) => string, status: BookingStatus) {
   return t(`st_${status}` as DictKey);
@@ -98,6 +98,7 @@ function AdminPage() {
   const qc = useQueryClient();
 
   const updateBooking = useServerFn(adminUpdateBooking);
+  const cancelBooking = useServerFn(adminCancelBooking);
   const upsertPricing = useServerFn(adminUpsertPricing);
   const saveVehicle = useServerFn(adminSaveVehicleCategory);
   const savePolicies = useServerFn(adminSaveBookingPolicies);
@@ -114,6 +115,11 @@ function AdminPage() {
       updateBooking({ data: v }),
     onSuccess: onSaved,
     onError,
+  });
+  const cancelB = useMutation({
+    mutationFn: (v: { bookingId: string; reason: string }) => cancelBooking({ data: v }),
+    onSuccess: onSaved,
+    onError: (e: Error) => toast.error(`${t("action_error")} (${e.message.slice(0, 120)})`),
   });
   const updP = useMutation({
     mutationFn: (v: {
@@ -160,7 +166,7 @@ function AdminPage() {
         </div>
 
         {tab === "bookings" && (
-          <BookingsTab data={data} filters={filters} pending={updB.isPending} onAction={(v) => updB.mutate(v)} />
+          <BookingsTab data={data} filters={filters} pending={updB.isPending} onAction={(v) => updB.mutate(v)} onCancel={(v) => cancelB.mutate(v)} />
         )}
         {tab === "pricing" && <PricingTab data={data} pending={updP.isPending} onSave={(v) => updP.mutate(v)} />}
         {tab === "policies" && <BookingPolicyPanel policies={data.policies} pending={updPolicies.isPending} onSave={(v) => updPolicies.mutate(v)} />}
@@ -183,11 +189,13 @@ function BookingsTab({
   filters,
   pending,
   onAction,
+  onCancel,
 }: {
   data: AdminData;
   filters: ("all" | BookingStatus)[];
   pending: boolean;
   onAction: (v: { bookingId: string; status?: BookingStatus; quotedPrice?: number | null }) => void;
+  onCancel: (v: { bookingId: string; reason: string }) => void;
 }) {
   const { t } = useI18n();
   const [filter, setFilter] = useState<(typeof filters)[number]>("all");
@@ -212,7 +220,7 @@ function BookingsTab({
         {list.length === 0 ? (
           <p className="py-12 text-center text-muted-foreground">{t("empty")}</p>
         ) : (
-          list.map((b) => <AdminBookingCard key={b.id} b={b} pending={pending} onAction={onAction} />)
+          list.map((b) => <AdminBookingCard key={b.id} b={b} pending={pending} onAction={onAction} onCancel={onCancel} />)
         )}
       </div>
     </div>
@@ -223,12 +231,16 @@ function AdminBookingCard({
   b,
   pending,
   onAction,
+  onCancel,
 }: {
   b: B;
   pending: boolean;
   onAction: (v: { bookingId: string; status?: BookingStatus; quotedPrice?: number | null }) => void;
+  onCancel: (v: { bookingId: string; reason: string }) => void;
 }) {
   const { t, lang } = useI18n();
+  const [cancelling, setCancelling] = useState(false);
+  const [reason, setReason] = useState("");
   return (
     <div className="rounded-xl border bg-card p-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -278,7 +290,24 @@ function AdminBookingCard({
               {t(`act_${next}` as DictKey)}
             </Button>
           ))}
+          {CANCELLABLE.includes(b.status) && !cancelling && (
+            <Button size="sm" variant="outline" disabled={pending} onClick={() => setCancelling(true)}>{t("act_cancelled")}</Button>
+          )}
         </div>
+        {cancelling && (
+          <div className="flex w-full flex-wrap items-center gap-2">
+            <input
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              maxLength={500}
+              placeholder={t("cancel_reason")}
+              aria-label={t("cancel_reason")}
+              className="min-w-0 flex-1 rounded-md border bg-background px-3 py-1.5 text-sm"
+            />
+            <Button size="sm" variant="outline" disabled={pending || reason.trim().length < 3} onClick={() => onCancel({ bookingId: b.id, reason: reason.trim() })}>{t("cancel_confirm")}</Button>
+            <Button size="sm" variant="ghost" disabled={pending} onClick={() => { setCancelling(false); setReason(""); }}>{t("cancel_back")}</Button>
+          </div>
+        )}
       </div>
     </div>
   );

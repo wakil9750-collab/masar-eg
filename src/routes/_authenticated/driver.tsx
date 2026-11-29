@@ -137,7 +137,7 @@ function DriverTripCard({ trip, hero = false }: { trip: Trip; hero?: boolean }) 
       } catch (e) { throw new Error(`LOCATION:${locationErrorKey(e)}`); }
     }
     return action({ data: { bookingId: trip.id, action: next, odometer: odometer.trim() ? Number(odometer) : undefined } });
-  }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["driver-data"] }); toast.success(t("saved")); }, onError: (e: Error) => toast.error(t(e.message.startsWith("LOCATION:") ? e.message.slice(9) as DictKey : e.message.includes("GPS_REVIEW_REQUIRED") ? "gps_review" : "action_error")) });
+  }, onSuccess: () => { qc.invalidateQueries({ queryKey: ["driver-data"] }); toast.success(t("saved")); }, onError: (e: Error) => toast.error(t(e.message.startsWith("LOCATION:") ? e.message.slice(9) as DictKey : e.message.includes("GPS_REVIEW_REQUIRED") ? "gps_review" : "action_error") + (e.message.startsWith("LOCATION:") || e.message.includes("GPS_REVIEW_REQUIRED") ? "" : ` (${e.message.replace(/^.*?([A-Z][A-Z_]{4,}).*$/s, "$1").slice(0, 80)})`)) });
   const next = trip.status === "cancelled" || trip.status === "completed" ? null : trip.execution_stage === "assigned" ? "en_route" : trip.execution_stage === "en_route" ? "arrived" : trip.execution_stage === "arrived" ? "start" : trip.execution_stage === "riding" ? "complete" : null;
   const needsOdometer = next === "start" || next === "complete";
   const validOdometer = odometer.trim() !== "" && Number.isFinite(Number(odometer)) && Number(odometer) >= (next === "complete" ? trip.odometer_start_km ?? 0 : 0);

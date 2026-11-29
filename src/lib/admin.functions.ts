@@ -117,6 +117,16 @@ export const adminUpdateBooking = createServerFn({ method: "POST" })
     return row;
   });
 
+export const adminCancelBooking = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ bookingId: z.string().uuid(), reason: z.string().trim().min(3).max(500) }).parse(d))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context);
+    const { data: row, error } = await (context.supabase as unknown as SupabaseClient).rpc("admin_cancel_booking", { p_id: data.bookingId, p_reason: data.reason });
+    if (error || !row) throw new Error(error?.message?.replace(/^.*?(FORBIDDEN|REASON_REQUIRED|NOT_CANCELLABLE).*$/s, "$1") || "UPDATE_FAILED");
+    return row;
+  });
+
 const pricingInput = z.object({
   service: z.enum(SERVICES),
   vehicleCategoryId: z.string().uuid().nullable(),
