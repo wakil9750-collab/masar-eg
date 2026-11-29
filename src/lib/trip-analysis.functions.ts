@@ -80,7 +80,7 @@ export const analyzeTripProfitability = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }): Promise<{ analysis: string | null; error: string | null }> => {
     await assertAdmin(context);
-    const apiKey = process.env["OPENAI_API_KEY"];
+    const apiKey = process.env["GEMINI_API_KEY"] || process.env["GOOGLE_GENERATIVE_AI_API_KEY"];
     if (!apiKey) return { analysis: null, error: "AI_NOT_CONFIGURED" };
 
     const summary = await loadTripAnalysis();
@@ -88,9 +88,9 @@ export const analyzeTripProfitability = createServerFn({ method: "POST" })
     const losing = summary.trips.filter((t) => t.status === "losing");
 
     try {
-      const { createOpenAI } = await import("@ai-sdk/openai");
+      const { createGoogleGenerativeAI } = await import("@ai-sdk/google");
       const { streamText } = await import("ai");
-      const provider = createOpenAI({ apiKey });
+      const provider = createGoogleGenerativeAI({ apiKey });
 
       const compact = summary.trips.slice(0, 50).map((t) => ({
         ref: t.reference,
@@ -104,7 +104,7 @@ export const analyzeTripProfitability = createServerFn({ method: "POST" })
       }));
 
       const result = streamText({
-        model: provider.responses(process.env["OPENAI_MODEL"] || "gpt-4.1-mini"),
+        model: provider(process.env["GEMINI_MODEL"] || "gemini-2.5-flash-lite"),
         maxOutputTokens: 2500,
         maxRetries: 0,
         system:

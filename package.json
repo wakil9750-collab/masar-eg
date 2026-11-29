@@ -10,6 +10,7 @@
   "author": "",
   "license": "ISC",
   "dependencies": {
+    "@ai-sdk/google": "^4.0.128",
     "@radix-ui/react-checkbox": "^1.4.1",
     "@radix-ui/react-label": "^2.1.17",
     "@radix-ui/react-progress": "^1.2.1",
@@ -20,6 +21,7 @@
     "@tanstack/react-query": "^5.108.4",
     "@tanstack/react-router": "1.170.46",
     "@tanstack/react-start": "1.169.7",
+    "ai": "^7.0.184",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "firebase": "^13.4.0",
