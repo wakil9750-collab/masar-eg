@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
+import sedanImg from "@/assets/business-sedan.webp";
 import { useI18n } from "@/lib/i18n";
 import { normalizeBookingPolicies } from "@/lib/booking-policy";
 
@@ -13,7 +14,7 @@ export function PublicPrices() {
     queryKey: ["public-price-list"],
     queryFn: async () => {
       const [cats, prices] = await Promise.all([
-        supabase.from("vehicle_categories").select("id,name_ar,name_en,max_passengers").eq("active", true).order("sort_order"),
+        supabase.from("vehicle_categories").select("id,code,name_ar,name_en,max_passengers").eq("active", true).order("sort_order"),
         supabase.from("service_pricing").select("service,vehicle_category_id,fare_mode,base_price,km_rate").eq("active", true),
       ]);
       if (cats.error || prices.error) throw cats.error ?? prices.error;
@@ -32,6 +33,7 @@ export function PublicPrices() {
     const p2p = find("point_to_point", c.id);
     return {
       id: c.id,
+      code: c.code,
       name: ar ? c.name_ar : c.name_en,
       pax: c.max_passengers,
       airport: airport?.fare_mode === "fixed" ? Number(airport.base_price) : null,
@@ -50,6 +52,7 @@ export function PublicPrices() {
       <div style={{ display: "grid", gap: "1rem", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))" }}>
         {rows.map((r) => (
           <div key={r.id} className="rounded-xl border bg-card p-6">
+            {r.code === "business_sedan" && <img src={sedanImg} alt={r.name} width={960} height={640} style={{ width: "100%", height: "auto", marginBottom: "1rem", borderRadius: "0.5rem" }} />}
             <h3 className="font-display text-xl text-foreground">{r.name}</h3>
             <p className="mt-1 text-xs text-muted-foreground">{ar ? `حتى ${r.pax} ركاب` : `Up to ${r.pax} passengers`}</p>
             <dl className="mt-5 space-y-3 text-sm">

@@ -11,6 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { SiteFooter, SiteHeader } from "@/components/site-header";
 import { SERVICE_ICON } from "@/components/service-icons";
 import { useI18n, type DictKey } from "@/lib/i18n";
+import sedanImg from "@/assets/business-sedan.webp";
 import { useUser } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { createBooking } from "@/lib/bookings.functions";
@@ -316,6 +317,7 @@ function BookPage() {
                 return (
                   <button type="button" key={c.id} disabled={tooSmall} onClick={() => setVehicle(c.id)}
                     className={`rounded-lg border p-4 text-start transition disabled:opacity-40 ${vehicle === c.id ? "border-gold bg-accent" : "bg-card hover:border-gold"}`}>
+                    {c.code === "business_sedan" && <img src={sedanImg} alt="" width={960} height={640} style={{ width: "100%", height: "auto", marginBottom: "0.75rem", borderRadius: "0.375rem" }} />}
                     <p className="font-semibold">{lang === "ar" ? c.name_ar : c.name_en}</p>
                     <p className="mt-1 text-xs text-muted-foreground">{t("up_to")} {c.max_passengers} {t("pax")}</p>
                   </button>
