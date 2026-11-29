@@ -104,7 +104,7 @@ export const analyzeTripProfitability = createServerFn({ method: "POST" })
       }));
 
       const result = streamText({
-        model: provider(process.env["GEMINI_MODEL"] || "gemini-2.5-flash-lite"),
+        model: provider(process.env["GEMINI_MODEL"] || "gemini-3.5-flash-lite"),
         maxOutputTokens: 2500,
         maxRetries: 0,
         system:
