@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { BOOKABLE_SERVICES, HOURLY_PACKAGES, SERVICES, checkPickupTime } from "./booking-rules";
+import { BOOKABLE_SERVICES, HOURLY_PACKAGES, SERVICES, checkPickupTime, checkRouteLimits } from "./booking-rules";
 import { DEFAULT_BOOKING_POLICIES, normalizeBookingPolicies } from "./booking-policy";
 
 const bookingInput = z.object({
@@ -39,6 +39,11 @@ export const createBooking = createServerFn({ method: "POST" })
     if (data.isEmergency && (!policies.emergency.enabled || policies.emergency.feeValue == null)) throw new Error("EMERGENCY_DISABLED");
     const check = checkPickupTime(data.service, new Date(data.pickupAtIso), new Date(), data.isEmergency, policies.emergency.minimumLeadHours);
     if (!check.ok) throw new Error(check.reason === "lead_time" ? (data.isEmergency ? "EMERGENCY_LEAD" : "LEAD_TIME") : "PAST");
+    const routeCheck = checkRouteLimits(
+      data.pickupLat != null && data.pickupLng != null ? [data.pickupLat, data.pickupLng] : null,
+      data.dropoffLat != null && data.dropoffLng != null ? [data.dropoffLat, data.dropoffLng] : null,
+    );
+    if (!routeCheck.ok) throw new Error(routeCheck.reason);
     if (data.service === "hourly" && !HOURLY_PACKAGES.includes((data.hours ?? 0) as 4 | 8)) throw new Error("HOURS");
     if (data.service !== "hourly" && !data.dropoffAddress) throw new Error("DROPOFF_REQUIRED");
 

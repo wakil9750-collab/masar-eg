@@ -108,3 +108,30 @@ export function totalTripMinutes(
   }
   return Math.floor(total / 60000);
 }
+
+/** Service area guardrail. Egypt bounding box (same box the address search uses) and a road-distance cap. */
+export const EGYPT_BOUNDS = { minLat: 22.0, maxLat: 31.8, minLng: 24.7, maxLng: 37.0 } as const;
+/** Longest sensible single trip inside Egypt (road-distance estimate, km). Alexandria to Aswan is about 1,100 km by road. */
+export const MAX_TRIP_KM = 1500;
+
+export function inEgypt(point: [number, number] | null | undefined): boolean {
+  if (!point) return true;
+  const [lat, lng] = point;
+  return Number.isFinite(lat) && Number.isFinite(lng) && lat >= EGYPT_BOUNDS.minLat && lat <= EGYPT_BOUNDS.maxLat && lng >= EGYPT_BOUNDS.minLng && lng <= EGYPT_BOUNDS.maxLng;
+}
+
+/** Straight-line distance times 1.35, the same road estimate the fare preview uses. */
+export function estimatedRoadKm(a: [number, number], b: [number, number]): number {
+  const rad = (n: number) => (n * Math.PI) / 180;
+  const dLat = rad(b[0] - a[0]);
+  const dLng = rad(b[1] - a[1]);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a[0])) * Math.cos(rad(b[0])) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, h))) * 1.35;
+}
+
+export type RouteCheck = { ok: true } | { ok: false; reason: "OUT_OF_EGYPT" | "TOO_FAR" };
+export function checkRouteLimits(pickup: [number, number] | null | undefined, dropoff: [number, number] | null | undefined): RouteCheck {
+  if (!inEgypt(pickup) || !inEgypt(dropoff)) return { ok: false, reason: "OUT_OF_EGYPT" };
+  if (pickup && dropoff && estimatedRoadKm(pickup, dropoff) > MAX_TRIP_KM) return { ok: false, reason: "TOO_FAR" };
+  return { ok: true };
+}

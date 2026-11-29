@@ -143,6 +143,8 @@ export const dict = {
     ar: "أقرب موعد متاح بعد 12 ساعة من الآن",
     en: "The earliest available time is 12 hours from now",
   },
+  err_out_of_egypt: { ar: "نخدم الرحلات داخل مصر فقط. مكان الاستلام أو الوجهة خارج مصر، اختر عنوانًا داخل مصر.", en: "We only serve trips inside Egypt. The pickup or drop-off is outside Egypt, please choose an address in Egypt." },
+  err_too_far: { ar: "المسافة أطول من الحد المسموح للرحلة الواحدة (1500 كم). تأكد من العنوانين.", en: "This trip is longer than the 1,500 km limit for a single booking. Please check both addresses." },
   err_past: { ar: "اختر موعدًا في المستقبل", en: "Choose a time in the future" },
   err_required: { ar: "هذا الحقل مطلوب", en: "This field is required" },
   earliest: { ar: "أقرب موعد:", en: "Earliest:" },

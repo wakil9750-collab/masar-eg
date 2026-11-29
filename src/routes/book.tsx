@@ -28,6 +28,7 @@ import { parseKmFareTiers } from "@/lib/gps-rules";
 import {
   BOOKABLE_SERVICES, HOURLY_PACKAGES, cairoLocalToUtc, checkPickupTime, earliestPickup, formatCairo, toCairoParts,
   type ServiceType,
+  checkRouteLimits,
 } from "@/lib/booking-rules";
 
 const search = z.object({
@@ -54,7 +55,7 @@ export const Route = createFileRoute("/book")({
   component: BookPage,
 });
 
-const ERR: Record<string, DictKey> = { LEAD_TIME: "err_lead", PAST: "err_past", EMERGENCY_DISABLED: "err_emergency_disabled", EMERGENCY_LEAD: "err_emergency_lead" };
+const ERR: Record<string, DictKey> = { LEAD_TIME: "err_lead", PAST: "err_past", EMERGENCY_DISABLED: "err_emergency_disabled", EMERGENCY_LEAD: "err_emergency_lead", OUT_OF_EGYPT: "err_out_of_egypt", TOO_FAR: "err_too_far" };
 
 function BookPage() {
   const s = Route.useSearch();
@@ -231,6 +232,8 @@ function BookPage() {
       submitFare = estimateRouteFare(rule.base_price, rule.km_rate, distance, discountPct, kmTiers);
     }
     if (rule?.fare_mode === "per_km" && !submitFare) return setError(t("fare_estimate_unavailable"));
+    const routeCheck = checkRouteLimits(resolvedPickup, resolvedDropoff);
+    if (!routeCheck.ok) return setError(t(routeCheck.reason === "OUT_OF_EGYPT" ? "err_out_of_egypt" : "err_too_far"));
     const c = checkPickupTime(service, at, new Date(), emergencyRequest, policies.emergency.minimumLeadHours);
     if (!c.ok) return setError(t(c.reason === "lead_time" ? "err_lead" : "err_past"));
     setError(null);
