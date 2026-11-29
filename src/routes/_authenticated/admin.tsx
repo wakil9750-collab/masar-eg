@@ -350,7 +350,8 @@ function CostBreakdown({ b }: { b: B }) {
   for (const adj of snap?.policyAdjustments ?? []) {
     if (!adj || adj.value == null) continue;
     const key = adj.type === "doorOpening" ? "cd_fee_door" : adj.type === "emergency" ? "cd_fee_emergency" : adj.type === "airport" ? "cd_fee_airport" : "cd_fee_other";
-    rows.push({ label: t(key), value: adj.feeType === "percent" ? `${fmt(Number(adj.value))}%` : `${fmt(Number(adj.value))} ${egp}` });
+    const amount = adj.feeType === "percent" ? `${fmt(Number(adj.value))}%` : `${fmt(Number(adj.value))} ${egp}`;
+    rows.push({ label: t(key), value: adj.type === "doorOpening" ? `${amount} (${t("cd_fee_door_note")})` : amount });
   }
   const beforeDiscount = num(b.price_before_discount);
   const quoted = num(b.quoted_price);

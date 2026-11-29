@@ -565,6 +565,7 @@ export const dict = {
   cd_hourly_rate: { ar: "أجرة الساعة", en: "Hourly rate" },
   cd_hours: { ar: "الساعات المحتسبة", en: "Hours billed" },
   cd_fee_door: { ar: "رسوم فتح الباب", en: "Door opening fee" },
+  cd_fee_door_note: { ar: "مشمولة في أول كيلو", en: "included in first km" },
   cd_fee_emergency: { ar: "رسوم الحجز الطارئ", en: "Emergency booking fee" },
   cd_fee_airport: { ar: "رسوم المطار", en: "Airport fee" },
   cd_fee_other: { ar: "رسوم إضافية", en: "Extra fee" },
