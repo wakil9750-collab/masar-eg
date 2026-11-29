@@ -11,3 +11,6 @@ Source was recovered from the deployed Worker's source maps (Lovable no longer a
     npx wrangler deploy --keep-vars   # keeps the Worker's Supabase vars and secrets
 
 Pinned: @tanstack/react-start 1.169.7 with start-client-core 1.170.35 (newer core drops inputValidator).
+
+## Build rule (learned the hard way)
+`.env` with VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY MUST exist when running `vite build`. Without it the client bundle has no Supabase config, SSR still returns 200, but every page crashes in the browser with "Something went wrong". Versions 9c87442b and 3a223ca1 were built that way and were broken. Always run `node check-build.mjs` after the build, and render pages in a real browser before deploying.
