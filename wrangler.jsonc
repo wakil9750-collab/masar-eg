@@ -1,1 +1,12 @@
-{"name":"masar-eg","compatibility_date":"2026-10-23","compatibility_flags":["nodejs_compat"],"main":"src/server.ts"}
+{
+  "name": "masar-eg",
+  "compatibility_date": "2026-10-23",
+  "compatibility_flags": [
+    "nodejs_compat"
+  ],
+  "main": "src/server.ts",
+  "vars": {
+    "SUPABASE_URL": "https://nlkvqwurarbjpkedhqpb.supabase.co",
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_Fvo37dAdAuFrVR5hfJ0sdg_WbENaCvc"
+  }
+}
