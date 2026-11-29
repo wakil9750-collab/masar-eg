@@ -56,7 +56,7 @@ export const Route = createFileRoute("/book")({
   component: BookPage,
 });
 
-const ERR: Record<string, DictKey> = { LEAD_TIME: "err_lead", PAST: "err_past", EMERGENCY_DISABLED: "err_emergency_disabled", EMERGENCY_LEAD: "err_emergency_lead", OUT_OF_EGYPT: "err_out_of_egypt", TOO_FAR: "err_too_far" };
+const ERR: Record<string, DictKey> = { LEAD_TIME: "err_lead", PAST: "err_past", EMERGENCY_DISABLED: "err_emergency_disabled", EMERGENCY_LEAD: "err_emergency_lead", OUT_OF_EGYPT: "err_out_of_egypt", TOO_FAR: "err_too_far", SAME_PLACE: "err_same_place" };
 
 function BookPage() {
   const s = Route.useSearch();
@@ -96,7 +96,7 @@ function BookPage() {
 
   useEffect(() => {
     if (!s.date) {
-      const p = toCairoParts(new Date(Math.ceil(earliestPickup(service, new Date(Date.now() + 3600_000)).getTime() / 900_000) * 900_000));
+      const p = toCairoParts(new Date(Math.ceil(Math.max(earliestPickup(service, new Date()).getTime(), Date.now() + 3 * 3600_000) / 900_000) * 900_000));
       setDate(p.date);
       setTime(p.time);
     }
@@ -229,7 +229,7 @@ function BookPage() {
     }
     if (rule?.fare_mode === "per_km" && !submitFare) return setError(t("fare_estimate_unavailable"));
     const routeCheck = checkRouteLimits(resolvedPickup, resolvedDropoff);
-    if (!routeCheck.ok) return setError(t(routeCheck.reason === "OUT_OF_EGYPT" ? "err_out_of_egypt" : "err_too_far"));
+    if (!routeCheck.ok) return setError(t(routeCheck.reason === "OUT_OF_EGYPT" ? "err_out_of_egypt" : routeCheck.reason === "SAME_PLACE" ? "err_same_place" : "err_too_far"));
     const c = checkPickupTime(service, at, new Date(), emergencyRequest, policies.emergency.minimumLeadHours);
     if (!c.ok) return setError(t(c.reason === "lead_time" ? "err_lead" : "err_past"));
     setError(null);

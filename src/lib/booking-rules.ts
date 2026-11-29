@@ -129,9 +129,12 @@ export function estimatedRoadKm(a: [number, number], b: [number, number]): numbe
   return 6371 * 2 * Math.asin(Math.sqrt(Math.min(1, h))) * 1.35;
 }
 
-export type RouteCheck = { ok: true } | { ok: false; reason: "OUT_OF_EGYPT" | "TOO_FAR" };
+export type RouteCheck = { ok: true } | { ok: false; reason: "OUT_OF_EGYPT" | "TOO_FAR" | "SAME_PLACE" };
+/** Pickup and destination closer than this are treated as the same place. */
+export const MIN_TRIP_KM = 0.15;
 export function checkRouteLimits(pickup: [number, number] | null | undefined, dropoff: [number, number] | null | undefined): RouteCheck {
   if (!inEgypt(pickup) || !inEgypt(dropoff)) return { ok: false, reason: "OUT_OF_EGYPT" };
   if (pickup && dropoff && estimatedRoadKm(pickup, dropoff) > MAX_TRIP_KM) return { ok: false, reason: "TOO_FAR" };
+  if (pickup && dropoff && estimatedRoadKm(pickup, dropoff) < MIN_TRIP_KM) return { ok: false, reason: "SAME_PLACE" };
   return { ok: true };
 }
