@@ -1,3 +1,4 @@
+import { TripTimeline } from "@/components/trip-timeline";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2 } from "lucide-react";
@@ -248,6 +249,7 @@ function BookPage() {
             <p className="text-sm text-muted-foreground">{t("ref")}</p>
             <p className="mt-1 font-mono text-2xl font-bold tracking-wider" dir="ltr">{m.data.reference}</p>
             <span className="mt-3 inline-block rounded-full bg-accent px-3 py-1 text-xs font-semibold">{t(`st_${m.data.status}` as DictKey)}</span>
+            <div className="mx-auto mt-4 max-w-md text-start"><TripTimeline status={m.data.status} /></div>
           </div>
           <Button asChild variant="gold" size="xl" className="mt-8"><Link to="/bookings">{t("view_bookings")}</Link></Button>
         </main>

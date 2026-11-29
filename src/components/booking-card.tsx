@@ -10,6 +10,7 @@ import { metricsQuery } from "@/lib/customer-metrics";
 import { approximateRoadDistanceMeters, estimateRouteFare } from "@/lib/fare-estimate";
 import { kmFareTiersFromSnapshot } from "@/lib/gps-rules";
 import { supabase } from "@/integrations/supabase/client";
+import { TripTimeline } from "@/components/trip-timeline";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import type { MyBooking } from "@/lib/my-bookings";
@@ -91,6 +92,7 @@ export function BookingCard({ b }: { b: MyBooking }) {
         </div>
         <span className={`rounded-full px-3 py-1 text-xs font-semibold ${TONE[b.status]}`}>{t(`st_${b.status}` as DictKey)}</span>
       </div>
+      <TripTimeline status={b.status} stage={(b as { execution_stage?: string | null }).execution_stage} />
       <div className="mt-4 space-y-2 text-sm">
         {b.assignment && <p>{b.assignment.driverName} · {b.assignment.make} {b.assignment.model} · {b.assignment.plate}{b.assignment.driverPhone && <> · <a dir="ltr" href={`tel:${b.assignment.driverPhone}`}>{b.assignment.driverPhone}</a></>}</p>}
         <p className="flex items-center gap-2"><MapPin className="h-4 w-4 text-gold" />{b.pickup_address}</p>
