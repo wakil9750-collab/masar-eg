@@ -29,7 +29,7 @@ export const adminData = createServerFn({ method: "POST" })
       await Promise.all([
         supabaseAdmin
           .from("bookings")
-          .select("id, reference, service, status, pickup_address, dropoff_address, pickup_at, hours, flight_number, passengers, for_someone_else, passenger_name, passenger_phone, notes, quoted_price, user_id, created_at, vehicle_categories(id, code, name_ar, name_en, max_passengers)")
+          .select("id, reference, service, status, pickup_address, dropoff_address, pickup_at, hours, flight_number, passengers, for_someone_else, passenger_name, passenger_phone, notes, quoted_price, price_before_discount, discount_amount, pricing_snapshot, fare_mode, km_rate_snapshot, meter_base_snapshot, gps_distance_km, approved_distance_km, odometer_start_km, odometer_end_km, user_id, created_at, vehicle_categories(id, code, name_ar, name_en, max_passengers)")
           .order("created_at", { ascending: false }),
         supabaseAdmin
           .from("service_pricing")

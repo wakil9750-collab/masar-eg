@@ -272,6 +272,8 @@ function AdminBookingCard({
         {b.notes && <p className="md:col-span-2"><span className="text-muted-foreground">{t("notes")}:</span> {b.notes}</p>}
       </div>
 
+      <CostBreakdown b={b} />
+
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <PriceSetter
           value={b.quoted_price}
@@ -309,6 +311,73 @@ function AdminBookingCard({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+type PricingSnapshot = {
+  capturedAt?: string;
+  pricing?: { fare_mode?: string; base_price?: number | null; km_rate?: number | null; hourly_rate?: number | null; currency?: string } | null;
+  meterFinal?: { base?: number; rate?: number; km?: number; gross?: number } | null;
+  policyAdjustments?: { type?: string; value?: number | null; feeType?: string }[] | null;
+  tier?: { discount_percent?: number | null } | null;
+};
+
+// Expandable audit view: shows only what the system actually stored for the
+// trip (pricing snapshot + stored price columns), never recomputes the fare.
+function CostBreakdown({ b }: { b: B }) {
+  const { t, lang } = useI18n();
+  const [open, setOpen] = useState(false);
+  const snap = (b.pricing_snapshot ?? null) as unknown as PricingSnapshot | null;
+  const egp = lang === "ar" ? "جنيه" : "EGP";
+  const kmUnit = lang === "ar" ? "كم" : "km";
+  const fmt = (v: number) => String(Math.round(v * 100) / 100);
+  const num = (v: unknown): number | null => (v == null || Number.isNaN(Number(v)) ? null : Number(v));
+
+  const rows: { label: string; value: string }[] = [];
+  const fareMode = snap?.pricing?.fare_mode ?? b.fare_mode ?? null;
+  const base = num(snap?.meterFinal?.base) ?? num(snap?.pricing?.base_price) ?? num(b.meter_base_snapshot);
+  const kmRate = num(snap?.meterFinal?.rate) ?? num(snap?.pricing?.km_rate) ?? num(b.km_rate_snapshot);
+  const kmUsed = num(snap?.meterFinal?.km) ?? num(b.approved_distance_km) ?? num(b.gps_distance_km);
+  const hourlyRate = num(snap?.pricing?.hourly_rate);
+
+  if (fareMode) rows.push({ label: t("cd_mode"), value: fareMode === "per_km" ? t("cd_mode_per_km") : fareMode === "hourly" ? t("cd_mode_hourly") : String(fareMode) });
+  if (base != null) rows.push({ label: t("cd_base"), value: `${fmt(base)} ${egp}` });
+  if (fareMode !== "hourly" && kmRate != null) rows.push({ label: t("cd_km_rate"), value: `${fmt(kmRate)} ${egp}/${kmUnit}` });
+  if (fareMode !== "hourly" && kmUsed != null) rows.push({ label: t("cd_distance"), value: `${fmt(kmUsed)} ${kmUnit}` });
+  if (fareMode === "hourly" && hourlyRate != null) rows.push({ label: t("cd_hourly_rate"), value: `${fmt(hourlyRate)} ${egp}` });
+  if (fareMode === "hourly" && b.hours != null) rows.push({ label: t("cd_hours"), value: String(b.hours) });
+  for (const adj of snap?.policyAdjustments ?? []) {
+    if (!adj || adj.value == null) continue;
+    const key = adj.type === "doorOpening" ? "cd_fee_door" : adj.type === "emergency" ? "cd_fee_emergency" : adj.type === "airport" ? "cd_fee_airport" : "cd_fee_other";
+    rows.push({ label: t(key), value: adj.feeType === "percent" ? `${fmt(Number(adj.value))}%` : `${fmt(Number(adj.value))} ${egp}` });
+  }
+  const beforeDiscount = num(b.price_before_discount);
+  const quoted = num(b.quoted_price);
+  const discount = num(b.discount_amount);
+  if (beforeDiscount != null && discount != null && discount > 0) {
+    rows.push({ label: t("cd_before_discount"), value: `${fmt(beforeDiscount)} ${egp}` });
+    const pct = snap?.tier?.discount_percent != null ? ` (${snap.tier.discount_percent}%)` : "";
+    rows.push({ label: t("cd_discount"), value: `-${fmt(discount)} ${egp}${pct}` });
+  }
+  if (quoted != null) rows.push({ label: t("cd_total"), value: `${fmt(quoted)} ${egp}` });
+  if (snap?.capturedAt) rows.push({ label: t("cd_captured"), value: formatCairo(snap.capturedAt, lang) });
+
+  return (
+    <div className="mt-3">
+      <Button size="sm" variant="ghost" onClick={() => setOpen((v) => !v)}>{t("cost_details")}</Button>
+      {open && (rows.length > 0 ? (
+        <div className="mt-2 rounded-lg border bg-background p-3 text-sm">
+          {rows.map((r, i) => (
+            <div key={i} className="flex items-center justify-between gap-4 py-0.5">
+              <span className="text-muted-foreground">{r.label}</span>
+              <span className="font-medium">{r.value}</span>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">{t("cd_no_data")}</p>
+      ))}
     </div>
   );
 }
