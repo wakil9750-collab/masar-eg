@@ -4,6 +4,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { useI18n, type DictKey } from "@/lib/i18n";
 import { mapsLookup } from "@/lib/maps.functions";
+import { pickAddress } from "@/lib/address-match";
 import { MapPin } from "lucide-react";
 import { getCurrentLocation, locationErrorKey } from "@/lib/geolocation";
 
@@ -13,7 +14,7 @@ function mapsErrorKey(): DictKey { return "maps_error"; }
 export function AddressSearch({ value, onChange, onCoords, enabled, label, proximity, resolveExact = false, coordsSelected = false }: { value: string; onChange: (v: string) => void; onCoords?: (lat: number, lng: number) => void; enabled: boolean; label: string; proximity?: [number, number] | null; resolveExact?: boolean; coordsSelected?: boolean }) {
   const { t, lang } = useI18n(); const lookup = useServerFn(mapsLookup);
   const [suggestions, setSuggestions] = useState<AddressSuggestion[]>([]); const [error, setError] = useState(false); const [errorKey, setErrorKey] = useState<DictKey>("maps_error");
-  const sequence = useRef(0); const [typing, setTyping] = useState(false); const [locating, setLocating] = useState(false);
+  const [notFound, setNotFound] = useState(false); const sequence = useRef(0); const [typing, setTyping] = useState(false); const [locating, setLocating] = useState(false);
 
   useEffect(() => {
     const current = ++sequence.current;
@@ -35,12 +36,7 @@ export function AddressSearch({ value, onChange, onCoords, enabled, label, proxi
       try {
         const result = await lookup({ data: { text: value.trim(), language: lang, ...(proximity ? { proximity } : {}) } });
         if (current !== sequence.current) return;
-        const normalize = (v: string) => v.toLocaleLowerCase().replace(/[،,.-]/g, " ").replace(/\s+/g, " ").trim();
-        const query = normalize(value);
-        const exact = result.suggestions.find((candidate) => {
-          const name = normalize(candidate.text);
-          return name === query || (query.length >= 12 && (name.includes(query) || query.includes(name)));
-        });
+        const exact = pickAddress(value, result.suggestions);
         if (exact) select(exact);
       } catch {
         // Keep the typed address; the user can still choose a visible suggestion.
@@ -50,7 +46,7 @@ export function AddressSearch({ value, onChange, onCoords, enabled, label, proxi
   }, [value, enabled, resolveExact, coordsSelected, typing, lang, lookup, proximity?.[0], proximity?.[1]]);
 
   function select(suggestion: AddressSuggestion) {
-    ++sequence.current; setTyping(false); setSuggestions([]); setError(false);
+    ++sequence.current; setTyping(false); setSuggestions([]); setError(false); setNotFound(false);
     onChange(suggestion.text); onCoords?.(suggestion.latitude, suggestion.longitude);
   }
 
@@ -61,25 +57,20 @@ export function AddressSearch({ value, onChange, onCoords, enabled, label, proxi
     try {
       const result = await lookup({ data: { text, language: lang, ...(proximity ? { proximity } : {}) } });
       if (current !== sequence.current) return;
-      const normalize = (v: string) => v.toLocaleLowerCase().replace(/[،,.-]/g, " ").replace(/\s+/g, " ").trim();
-      const query = normalize(text);
-      const exact = result.suggestions.find((candidate) => {
-        const name = normalize(candidate.text);
-        return name === query || (query.length >= 12 && (name.includes(query) || query.includes(name)));
-      });
+      const exact = pickAddress(value, result.suggestions);
       if (exact) select(exact);
-      else setSuggestions(result.suggestions);
+      else { setSuggestions(result.suggestions); setNotFound(true); }
     } catch {
       // Keep the typed address and let normal autocomplete show any available results.
     }
   }
 
-  return <div className="relative"><div className="flex gap-2"><Input aria-label={label} className="h-11" value={value} onChange={(e) => { setError(false); setTyping(true); onChange(e.target.value); }} onBlur={() => { const blurredSequence = sequence.current; window.setTimeout(() => { if (sequence.current === blurredSequence) void resolveExactTypedAddress(); }, 180); }} /><Button type="button" variant="outline" size="icon" className="h-11 w-11 shrink-0" aria-label={t("current_location")} title={t("current_location")} disabled={locating || !enabled} onClick={async () => {
+  return <div className="relative"><div className="flex gap-2"><Input aria-label={label} className="h-11" value={value} onChange={(e) => { setError(false); setNotFound(false); setTyping(true); onChange(e.target.value); }} onBlur={() => { const blurredSequence = sequence.current; window.setTimeout(() => { if (sequence.current === blurredSequence) void resolveExactTypedAddress(); }, 180); }} /><Button type="button" variant="outline" size="icon" className="h-11 w-11 shrink-0" aria-label={t("current_location")} title={t("current_location")} disabled={locating || !enabled} onClick={async () => {
     ++sequence.current; setTyping(false); setSuggestions([]); setLocating(true); setError(false);
     try { const p = await getCurrentLocation(); onChange(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`); onCoords?.(p.coords.latitude, p.coords.longitude); }
     catch (e) { setErrorKey(locationErrorKey(e)); setError(true); }
     finally { setLocating(false); }
-  }}><MapPin className="h-4 w-4" /></Button></div>{locating && <p role="status" className="mt-2 text-sm">{t("gps_waiting")}</p>}{suggestions.length > 0 && <div role="listbox" aria-label={t("maps_search")} className="absolute z-20 mt-1 w-full rounded-md border bg-background shadow-sm">{suggestions.map((s) => <Button role="option" aria-selected={false} type="button" variant="ghost" key={s.id} className="h-auto w-full justify-start whitespace-normal py-3 text-start" onClick={() => select(s)}>{s.text}</Button>)}</div>}{error && <p role="alert" className="mt-2 text-sm text-destructive">{t(errorKey)}</p>}{!enabled && <p className="mt-2 text-xs text-muted-foreground">{t("maps_signin")}</p>}</div>;
+  }}><MapPin className="h-4 w-4" /></Button></div>{locating && <p role="status" className="mt-2 text-sm">{t("gps_waiting")}</p>}{suggestions.length > 0 && <div role="listbox" aria-label={t("maps_search")} className="absolute z-20 mt-1 w-full rounded-md border bg-background shadow-sm">{suggestions.map((s) => <Button role="option" aria-selected={false} type="button" variant="ghost" key={s.id} className="h-auto w-full justify-start whitespace-normal py-3 text-start" onClick={() => select(s)}>{s.text}</Button>)}</div>}{notFound && !error && <p role="alert" className="mt-2 text-sm text-destructive">{t("address_not_found")}</p>}{error && <p role="alert" className="mt-2 text-sm text-destructive">{t(errorKey)}</p>}{!enabled && <p className="mt-2 text-xs text-muted-foreground">{t("maps_signin")}</p>}</div>;
 }
 
 export function RouteMap({ pickupCoords, dropoffCoords, enabled }: { pickupCoords: [number, number] | null; dropoffCoords: [number, number] | null; enabled: boolean }) {

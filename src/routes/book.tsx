@@ -22,6 +22,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { metricsQuery } from "@/lib/customer-metrics";
 import { discountedFare } from "@/lib/loyalty-rules";
 import { DEFAULT_BOOKING_POLICIES, normalizeBookingPolicies, policyFare } from "@/lib/booking-policy";
+import { pickAddress } from "@/lib/address-match";
 import { AddressSearch, RouteMap } from "@/components/address-search";
 import { approximateRoadDistanceMeters, estimateRouteFare } from "@/lib/fare-estimate";
 import { parseKmFareTiers } from "@/lib/gps-rules";
@@ -206,14 +207,9 @@ function BookPage() {
           const candidates = result.suggestions;
           // Auto-select only when the provider's actual result clearly names the
           // requested venue. Short or ambiguous terms must remain user-selected.
-          const normalized = (v: string) => v.toLocaleLowerCase().replace(/[،,.-]/g, " ").replace(/\s+/g, " ").trim();
-          const query = normalized(text);
-          const exact = candidates.find((candidate) => {
-            const name = normalized(candidate.text);
-            return name === query || (query.length >= 12 && (name.includes(query) || query.includes(name)));
-          });
+          const exact = pickAddress(text, candidates);
           if (!exact) {
-            setError(candidates.length ? t("select_places_for_estimate") : t("fare_estimate_unavailable"));
+            setError(t("address_not_found"));
             return;
           }
           const coords: [number, number] = [exact.latitude, exact.longitude];
